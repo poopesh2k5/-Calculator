@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vanilla JS Calculator</title>
+  <style>
+    /* --- CSS STYLES --- */
+    * { 
+      box-sizing: border-box; 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    }
+    
+    body { 
+      display: flex; justify-content: center; align-items: center; 
+      min-height: 100vh; 
+      margin: 0; 
+      background-color: #f3f4f6;
+    }
+    
+    .calculator {
+      width: 320px;
+      background-color: #1f2937;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    
+    /* CHECKLIST: Display screen that shows the current input and result */
+    .display {
+      background-color: #111827;
+      color: white;
+      padding: 24px;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      height: 120px;
+      word-wrap: break-word;
+    }
+    .previous-operand { color: #9ca3af; font-size: 1.2rem; min-height: 24px; }
+    .current-operand { color: #fff; font-size: 2.5rem; font-weight: bold; }
+    
+    /* CHECKLIST: CSS Grid used for button layout alignment */
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background-color: #374151;
+    }
+    
+    .btn {
+      border: none;
+      background-color: #374151;
+      color: white;
+      font-size: 1.5rem;
+      padding: 20px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .btn:hover { background-color: #4b5563; }
+    
+    .operator { background-color: #f59e0b; }
+    .operator:hover { background-color: #d97706; }
+    
+    .equals { background-color: #10b981; grid-row: span 2; }
+    .equals:hover { background-color: #059669; }
+    .zero { grid-column: span 2; }
+  </style>
+</head>
+<body>
+
+  <div class="calculator">
+    <!-- Display Screen -->
+    <div class="display">
+      <div class="previous-operand"></div>
+      <div class="current-operand">0</div>
+    </div>
+    
+    <div class="keys">
+      <!-- CHECKLIST: Clear (C) button & Backspace/Delete button -->
+      <button class="btn operator" data-action="clear">C</button>
+      <button class="btn operator" data-action="delete">DEL</button>
+      
+      <!-- CHECKLIST: Operator buttons -->
+      <button class="btn operator" data-action="divide">÷</button>
+      <button class="btn operator" data-action="multiply">×</button>
+      
+      <!-- CHECKLIST: Numeric buttons (0-9) -->
+      <button class="btn number">7</button>
+      <button class="btn number">8</button>
+      <button class="btn number">9</button>
+      <button class="btn operator" data-action="subtract">−</button>
+      
+      <button class="btn number">4</button>
+      <button class="btn number">5</button>
+      <button class="btn number">6</button>
+      <button class="btn operator" data-action="add">+</button>
+      
+      <button class="btn number">1</button>
+      <button class="btn number">2</button>
+      <button class="btn number">3</button>
+      
+      <!-- CHECKLIST: Equals (=) button -->
+      <button class="btn equals" data-action="calculate">=</button>
+      
+      <button class="btn number zero">0</button>
+      <!-- CHECKLIST: Decimal point button -->
+      <button class="btn number decimal">.</button>
+    </div>
+  </div>
+
+  <script>
+    /* CHECKLIST: No eval() — build your own logic using variables */
+    class Calculator {
+      constructor(previousOperandElement, currentOperandElement) {
+        this.previousOperandElement = previousOperandElement;
+        this.currentOperandElement = currentOperandElement;
+        this.clear();
+      }
+    
+      clear() {
+        this.currentOperand = '0';
+        this.previousOperand = '';
+        this.operation = undefined;
+      }
+    
+      delete() {
+        if (this.currentOperand === 'Error: Div by 0') return this.clear();
+        if (this.currentOperand === '0') return;
+        this.currentOperand = this.currentOperand.toString().slice(0, -1);
+        if (this.currentOperand === '') this.currentOperand = '0';
+      }
+    
+      appendNumber(number) {
+        if (this.currentOperand === 'Error: Div by 0') this.clear();
+        // Prevent multiple decimals
+        if (number === '.' && this.currentOperand.includes('.')) return; 
+        
+        if (this.currentOperand === '0' && number !== '.') {
+          this.currentOperand = number.toString();
+        } else {
+          this.currentOperand = this.currentOperand.toString() + number.toString();
+        }
+      }
+    
+      chooseOperation(operation) {
+        if (this.currentOperand === 'Error: Div by 0') return;
+        if (this.currentOperand === '0' && this.previousOperand === '') return;
+        
+        // CHECKLIST: Operator chaining (allow sequential operations without full reset)
+        if (this.previousOperand !== '') {
+          this.compute();
+        }
+        
+        this.operation = operation;
+        this.previousOperand = this.currentOperand;
+        this.currentOperand = '0';
+      }
+    
+      compute() {
+        let computation;
+        // CHECKLIST: Reference MDN Docs for parseFloat()
+        const prev = parseFloat(this.previousOperand);
+        const current = parseFloat(this.currentOperand);
+        
+        if (isNaN(prev) || isNaN(current)) return;
+        
+        // CHECKLIST: Reference MDN Docs for switch statements
+        switch (this.operation) {
+          case '+': computation = prev + current; break;
+          case '−': computation = prev - current; break;
+          case '×': computation = prev * current; break;
+          case '÷':
+            // CHECKLIST: Prevent division-by-zero (display error message)
+            if (current === 0) {
+              this.currentOperand = 'Error: Div by 0';
+              this.previousOperand = '';
+              this.operation = undefined;
+              return;
+            }
+            computation = prev / current;
+            break;
+          default: return;
+        }
+        
+        this.currentOperand = computation.toString();
+        this.operation = undefined;
+        this.previousOperand = '';
+      }
+    
+      updateDisplay() {
+        this.currentOperandElement.innerText = this.currentOperand;
+        if (this.operation != null) {
+          this.previousOperandElement.innerText = `${this.previousOperand} ${this.operation}`;
+        } else {
+          this.previousOperandElement.innerText = '';
+        }
+      }
+    }
+    
+    const numberButtons = document.querySelectorAll('.number');
+    const operatorButtons = document.querySelectorAll('.operator:not([data-action="clear"]):not([data-action="delete"])');
+    const equalsButton = document.querySelector('[data-action="calculate"]');
+    const deleteButton = document.querySelector('[data-action="delete"]');
+    const clearButton = document.querySelector('[data-action="clear"]');
+    const previousOperandElement = document.querySelector('.previous-operand');
+    const currentOperandElement = document.querySelector('.current-operand');
+    
+    const calculator = new Calculator(previousOperandElement, currentOperandElement);
+    
+    /* CHECKLIST: Event listeners on all buttons (no inline onclick attributes in HTML) */
+    numberButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        calculator.appendNumber(button.innerText);
+        calculator.updateDisplay();
+      });
+    });
+    
+    operatorButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        calculator.chooseOperation(button.innerText);
+        calculator.updateDisplay();
+      });
+    });
+    
+    equalsButton.addEventListener('click', () => {
+      calculator.compute();
+      calculator.updateDisplay();
+    });
+    
+    clearButton.addEventListener('click', () => {
+      calculator.clear();
+      calculator.updateDisplay();
+    });
+    
+    deleteButton.addEventListener('click', () => {
+      calculator.delete();
+      calculator.updateDisplay();
+    });
+  </script>
+</body>
+</html>
